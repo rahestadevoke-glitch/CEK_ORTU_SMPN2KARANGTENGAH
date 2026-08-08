@@ -94,11 +94,12 @@
   .stack{display:flex; flex-direction:column; gap:10px;}
   .field{display:flex; flex-direction:column; gap:5px;}
   .field label{font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-soft);}
-  select, input[type=date], input[type=text]{
+  select, input[type=date], input[type=text], textarea{
     font-family:'IBM Plex Sans', sans-serif; border:1.5px solid var(--rule); background:#fdfefe;
     border-radius:10px; padding:11px 12px; font-size:15px; color:var(--ink); outline:none; width:100%;
     -webkit-appearance:none; appearance:none; transition:border-color .2s ease, box-shadow .2s ease, transform .2s ease;
   }
+  textarea{resize:vertical; min-height:90px; font-family:'IBM Plex Sans', sans-serif;}
   select{
     background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%234A6572' stroke-width='2' fill='none' fill-rule='evenodd'/%3E%3C/svg%3E");
     background-repeat:no-repeat; background-position:right 12px center; padding-right:34px;
@@ -150,6 +151,24 @@
   .badge.SangatBerat{background:#3A2226; color:#F5A79A;}
   .badge.Prestasi{background:var(--hadir-bg); color:var(--hadir);}
   .badge.Netral{background:var(--sakit-bg); color:var(--sakit);}
+  .badge.Baru{background:var(--alpa-bg); color:var(--alpa);}
+  .badge.Dibaca{background:var(--hadir-bg); color:var(--hadir);}
+
+  .feedback-item{border:1px solid var(--rule); border-radius:10px; padding:11px 12px; margin-bottom:9px; background:var(--paper);}
+  .feedback-item .top{display:flex; justify-content:space-between; align-items:center; gap:8px;}
+  .feedback-item .tgl{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--ink-soft);}
+  .feedback-item .pesan{font-size:13px; margin-top:6px; line-height:1.5;}
+
+  /* ===== Balasan wali kelas (ditampilkan ke orang tua) ===== */
+  .balasan-box{
+    margin-top:9px; background:#fff; border-left:3px solid var(--accent); border-radius:0 8px 8px 0;
+    padding:9px 10px; box-shadow:0 4px 10px rgba(24,50,74,.05);
+  }
+  .balasan-box .lbl{font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--accent); margin-bottom:3px; display:flex; align-items:center; gap:5px;}
+  .balasan-box .txt{font-size:12.5px; line-height:1.55;}
+  .balasan-box .ts{font-size:10.5px; color:var(--ink-faint); font-family:'IBM Plex Mono',monospace; margin-top:5px;}
+  .feedback-item.has-balasan{border-color:rgba(79,140,255,.35);}
+  .waiting-note{font-size:11.5px; color:var(--ink-faint); margin-top:8px; font-style:italic;}
 
   .poin-badge{
     display:inline-flex; align-items:center; gap:4px; font-family:'IBM Plex Mono',monospace;
@@ -270,7 +289,7 @@
 <header class="cover">
   <div class="wrap">
     <div class="brand">
-      <div class="mark"><img id="headerLogoImg" src="" alt="Logo SMPN 2 KARANG TENGAH"></div>
+      <div class="mark"><img id="headerLogoImg" src="" alt="Logo SMP Negeri 2 Karangtengah"></div>
       <div>
         <h1>Portal Orang Tua</h1>
         <p>Kehadiran &amp; Catatan Siswa</p>
@@ -344,6 +363,18 @@
       <p class="hint">Catatan kedisiplinan, prestasi, dan penanganan kasus yang tercatat oleh wali kelas / kesiswaan.</p>
       <div id="kasusWrap"></div>
     </div>
+
+    <div class="card">
+      <h2>Kirim Umpan Balik ke Wali Kelas</h2>
+      <p class="hint">Pesan Anda akan diterima langsung oleh wali kelas anak Anda melalui menu "Wali Kelas &rsaquo; Umpan Balik Orang Tua Siswa". Balasan dari wali kelas akan muncul di bawah pesan Anda.</p>
+      <div class="stack">
+        <div class="field"><label>Pesan</label><textarea id="feedbackPesan" placeholder="Tulis pertanyaan, informasi, atau masukan untuk wali kelas..."></textarea></div>
+        <button class="btn brass" id="btnKirimFeedback">📨 Kirim Pesan</button>
+      </div>
+      <div id="feedbackMsg" class="muted" style="margin-top:8px;"></div>
+      <div class="muted" style="margin-top:14px; font-weight:600; text-transform:uppercase; font-size:11px; letter-spacing:.04em;">Pesan yang Pernah Anda Kirim</div>
+      <div id="feedbackHistoryWrap" style="margin-top:8px;"></div>
+    </div>
   </section>
 
 </main>
@@ -351,7 +382,7 @@
 <div id="loadingOverlay">
   <div class="loading-card">
     <div class="loading-logo"><img id="loadingLogoImg" src="" alt="Logo Sekolah"></div>
-    <p class="loading-title">SMPN 2 KARANG TENGAH</p>
+    <p class="loading-title">SMP Negeri 2 Karangtengah</p>
     <p id="loadingMsg">Memuat data...</p>
     <div class="loading-bar-track"><div class="loading-bar-fill" id="loadingBarFill"></div></div>
     <div class="loading-pct" id="loadingPct">0%</div>
@@ -361,20 +392,17 @@
 
 <script>
 /* =====================================================================
-   ▼▼▼  LOGO — diambil dari Google Drive (pastikan file di-share
-   "Anyone with the link") ▼▼▼
-   ===================================================================== */
-const DRIVE_FILE_ID = "1xjyGbwkAi00sktGXynjUx5amBjL6eSOB";
-const LOGO_DATA_URI = "https://drive.google.com/thumbnail?id=" + DRIVE_FILE_ID + "&sz=w200";
-document.getElementById('headerLogoImg').src = LOGO_DATA_URI;
-document.getElementById('loadingLogoImg').src = LOGO_DATA_URI;
-
-/* =====================================================================
    ▼▼▼  WAJIB DIISI: tempel Web App URL Google Apps Script (sama dengan
    aplikasi admin "Buku Kehadiran & Kasus Siswa") ▼▼▼
    Contoh: "https://script.google.com/macros/s/AKfycbx.../exec"
    ===================================================================== */
 const GAS_URL = "https://script.google.com/macros/s/AKfycbzITwnucp5DwUFo6jOlN_0q1lYypP2M9Mq0Nni8GyVxHqwTmfqSLE0mmkAcPyaluAuFug/exec";
+
+/* Logo sekolah, diambil dari file Google Drive */
+const DRIVE_FILE_ID = "1xjyGbwkAi00sktGXynjUx5amBjL6eSOB";
+const LOGO_DATA_URI = "https://drive.google.com/thumbnail?id=" + DRIVE_FILE_ID + "&sz=w200";
+document.getElementById('headerLogoImg').src = LOGO_DATA_URI;
+document.getElementById('loadingLogoImg').src = LOGO_DATA_URI;
 
 /* ======================= STATE ======================= */
 let siswaList = [];
@@ -394,6 +422,22 @@ async function apiGet(){
   const res = await fetch(GAS_URL + '?action=getData');
   const json = await res.json();
   if(!json.ok) throw new Error(json.error || 'Gagal memuat data');
+  return json.data;
+}
+async function apiGetUmpanBalik(kelas){
+  const res = await fetch(GAS_URL + '?action=getUmpanBalik&kelas=' + encodeURIComponent(kelas));
+  const json = await res.json();
+  if(!json.ok) throw new Error(json.error || 'Gagal memuat umpan balik');
+  return json.data;
+}
+async function apiPost(action, payload){
+  const res = await fetch(GAS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, payload })
+  });
+  const json = await res.json();
+  if(!json.ok) throw new Error(json.error || 'Gagal mengirim data');
   return json.data;
 }
 
@@ -582,6 +626,9 @@ function selectSiswa(s){
 
   renderRekapKehadiran();
   renderKasusSiswa();
+  document.getElementById('feedbackPesan').value = '';
+  document.getElementById('feedbackMsg').textContent = '';
+  loadFeedbackHistory();
 }
 
 /* ======================= REKAP KEHADIRAN (siswa terpilih) ======================= */
@@ -678,6 +725,73 @@ function renderKasusSiswa(){
     });
   });
 }
+
+/* ======================= UMPAN BALIK (KIRIM PESAN KE WALI KELAS) ======================= */
+async function loadFeedbackHistory(){
+  const wrap = document.getElementById('feedbackHistoryWrap');
+  if(!currentSiswa){ wrap.innerHTML = ''; return; }
+  wrap.innerHTML = '<div class="empty-state" style="padding:14px;"><span class="ico">⏳</span>Memuat riwayat pesan...</div>';
+  try{
+    const list = await apiGetUmpanBalik(currentSiswa.kelas);
+    const mine = list.filter(f => String(f.no) === String(currentSiswa.no));
+    renderFeedbackHistory(mine);
+  }catch(err){
+    wrap.innerHTML = `<div class="empty-state" style="padding:14px;"><span class="ico">⚠️</span>Gagal memuat riwayat: ${escapeHtml(err.message)}</div>`;
+  }
+}
+
+function renderFeedbackHistory(list){
+  const wrap = document.getElementById('feedbackHistoryWrap');
+  if(list.length === 0){
+    wrap.innerHTML = '<div class="empty-state" style="padding:14px;"><span class="ico">📭</span>Anda belum pernah mengirim pesan untuk anak ini.</div>';
+    return;
+  }
+  // Pesan terbaru ditampilkan lebih dulu, supaya balasan terbaru mudah ditemukan.
+  const sorted = [...list].sort((a,b)=> String(b.dibuat).localeCompare(String(a.dibuat)));
+  wrap.innerHTML = sorted.map(f => {
+    const hasBalasan = f.balasan && String(f.balasan).trim() !== '';
+    return `
+    <div class="feedback-item ${hasBalasan ? 'has-balasan' : ''}">
+      <div class="top">
+        <span class="tgl">${fmtTimestamp(f.dibuat)}</span>
+        <span class="badge ${f.status === 'Dibaca' ? 'Dibaca' : 'Baru'}">${f.status === 'Dibaca' ? 'Sudah Dibaca' : 'Belum Dibaca'}</span>
+      </div>
+      <div class="pesan">${escapeHtml(f.pesan)}</div>
+      ${hasBalasan ? `
+        <div class="balasan-box">
+          <div class="lbl">↩ Balasan Wali Kelas</div>
+          <div class="txt">${escapeHtml(f.balasan)}</div>
+          ${f.balasanTanggal ? `<div class="ts">${fmtTimestamp(f.balasanTanggal)}</div>` : ''}
+        </div>
+      ` : `
+        <div class="waiting-note">Menunggu balasan dari wali kelas...</div>
+      `}
+    </div>
+  `;
+  }).join('');
+}
+
+document.getElementById('btnKirimFeedback').addEventListener('click', async () => {
+  if(!currentSiswa){ toast('Pilih siswa terlebih dahulu', true); return; }
+  const pesan = document.getElementById('feedbackPesan').value.trim();
+  const msgEl = document.getElementById('feedbackMsg');
+  if(!pesan){ msgEl.textContent = 'Tulis pesan terlebih dahulu.'; return; }
+  const btn = document.getElementById('btnKirimFeedback');
+  btn.disabled = true;
+  msgEl.textContent = 'Mengirim...';
+  try{
+    await apiPost('addUmpanBalik', { no: currentSiswa.no, nama: currentSiswa.nama, kelas: currentSiswa.kelas, pesan });
+    document.getElementById('feedbackPesan').value = '';
+    msgEl.textContent = '';
+    toast('Pesan terkirim ke wali kelas');
+    await loadFeedbackHistory();
+  }catch(err){
+    msgEl.textContent = '';
+    toast('Gagal mengirim pesan: ' + err.message, true);
+  }finally{
+    btn.disabled = false;
+  }
+});
 
 /* ======================= INIT ======================= */
 (function init(){
